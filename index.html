@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floppy Bird 🐦</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: linear-gradient(160deg,#FFE4F0 0%,#FFF6C0 45%,#C8F0FF 100%);
+  min-height:100vh;
+  font-family:'Nunito',sans-serif;
+  display:flex; flex-direction:column; align-items:center;
+  padding:12px 8px 24px;
+  overflow-x:hidden;
+}
+
+/* TITLE */
+#title-sign {
+  background:#FFF8E7; border:5px solid #8B5E3C;
+  border-radius:18px; padding:8px 42px;
+  margin-bottom:14px; position:relative;
+  box-shadow:4px 4px 0 #8B5E3C; text-align:center;
+  z-index:1;
+}
+#title-sign::before{content:'🌻';font-size:24px;position:absolute;left:10px;top:50%;transform:translateY(-50%);}
+#title-sign::after {content:'🌻';font-size:24px;position:absolute;right:10px;top:50%;transform:translateY(-50%);}
+#title-sign h1 { font-family:'Fredoka One',cursive; font-size:32px; color:#8B5E3C; text-shadow:2px 2px 0 #FFD93D; letter-spacing:2px; }
+#title-sign p  { font-size:11px; color:#bbb; font-weight:700; margin-top:2px; }
+
+/* LAYOUT */
+#app { display:flex; gap:16px; align-items:flex-start; justify-content:center; flex-wrap:wrap; width:100%; max-width:1200px; }
+#left-col  { display:flex; flex-direction:column; gap:10px; width:215px; flex-shrink:0; }
+#right-col { display:flex; flex-direction:column; gap:10px; width:215px; flex-shrink:0; }
+
+/* GAME */
+.game-wrap { position:relative; flex-shrink:0; }
+#gameCanvas {
+  border:6px solid #8B5E3C; border-radius:16px; display:block;
+  box-shadow:7px 7px 0 #8B5E3C, 0 0 50px rgba(255,200,80,0.3);
+}
+
+/* SIGN PANELS */
+.sign {
+  background:#FFF8E7; border:4px solid #8B5E3C;
+  border-radius:16px; padding:12px;
+  box-shadow:3px 3px 0 #8B5E3C; position:relative;
+}
+.nail { width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8e8e8,#888);border:2px solid #666;position:absolute; }
+.nail.tl{top:5px;left:5px;} .nail.tr{top:5px;right:5px;}
+.sign-title { font-family:'Fredoka One',cursive; font-size:13px; color:#8B5E3C; margin-bottom:9px; text-align:center; }
+
+/* WEBCAM */
+#webcam-wrap { position:relative; }
+#webcam-container { width:100%; aspect-ratio:1; border-radius:10px; overflow:hidden; background:#111; border:3px solid #8B5E3C; }
+#webcam-container canvas { width:100%!important; height:100%!important; object-fit:cover; }
+/* Skeleton overlay drawn on top */
+#skeleton-canvas { position:absolute; top:0;left:0;width:100%;height:100%; border-radius:10px; pointer-events:none; }
+
+/* FINGER DIRECTION BADGE */
+#finger-direction {
+  margin-top:8px; padding:10px 12px; border-radius:16px;
+  background:linear-gradient(135deg,#FF6B9D,#FF9F43);
+  color:#fff; font-family:'Fredoka One',cursive; font-size:18px;
+  text-align:center; box-shadow:3px 3px 0 rgba(0,0,0,0.12);
+  transition:background 0.15s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.fd-arrow { font-size:26px; }
+
+/* POSE BARS */
+.pose-row { margin-bottom:7px; }
+.pose-lbl { display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:#888;margin-bottom:3px; }
+.bar-bg { height:14px;border-radius:20px;background:#EDE0CC;border:2px solid #D4C0A0;overflow:hidden; }
+.bar-fill { height:100%;border-radius:20px;transition:width 0.1s; }
+.b-up   { background:linear-gradient(90deg,#FF6B9D,#FF9F43); }
+.b-down { background:linear-gradient(90deg,#A55EEA,#5B7DFF); }
+.b-neut { background:linear-gradient(90deg,#2ED573,#00CEC9); }
+
+/* SCORE */
+#score-big { font-family:'Fredoka One',cursive; font-size:60px; text-align:center; color:#8B5E3C; text-shadow:3px 3px 0 #FFD93D; line-height:1; }
+#best-row  { display:flex;justify-content:center;align-items:center;gap:5px;margin-top:5px;font-size:11px;font-weight:900;color:#bbb; }
+#best-val  { font-family:'Fredoka One',cursive; font-size:20px; color:#FF9F43; }
+
+/* BIRD CUSTOMIZER */
+#bird-name-input {
+  width:100%; border:3px solid #8B5E3C; border-radius:10px;
+  padding:5px 9px; font-family:'Nunito',sans-serif;
+  font-size:12px; font-weight:700; background:#fff;
+  color:#8B5E3C; outline:none; margin-bottom:9px;
+}
+#bird-name-input:focus { border-color:#FF6B9D; }
+.sub-label { font-size:10px;font-weight:900;color:#bbb;margin-bottom:5px; }
+.color-grid { display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:9px; }
+.swatch { width:100%;aspect-ratio:1;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:transform 0.1s,border-color 0.1s; }
+.swatch:hover { transform:scale(1.18); }
+.swatch.on    { border-color:#8B5E3C; transform:scale(1.15); }
+.hat-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px; }
+.hat-btn { background:#fff;border:3px solid #ddd;border-radius:9px;font-size:18px;padding:4px;cursor:pointer;text-align:center;transition:all 0.1s; }
+.hat-btn:hover { border-color:#FF6B9D; transform:scale(1.1); }
+.hat-btn.on    { border-color:#FF6B9D; background:#FFE8F5; }
+.size-row { display:flex;gap:6px; }
+.sz-btn { flex:1;border:3px solid #ddd;border-radius:9px;background:#fff;font-family:'Fredoka One',cursive;font-size:10px;padding:4px 2px;cursor:pointer;color:#8B5E3C;transition:all 0.1s; }
+.sz-btn:hover { border-color:#FF9F43; }
+.sz-btn.on    { border-color:#FF9F43; background:#FFF3E0; }
+
+/* BUTTONS */
+#startBtn {
+  width:100%; padding:14px; background:linear-gradient(135deg,#FF6B9D,#FF9F43);
+  border:4px solid #8B5E3C; border-radius:16px; color:#fff;
+  font-family:'Fredoka One',cursive; font-size:18px; cursor:pointer;
+  box-shadow:3px 3px 0 #8B5E3C; transition:all 0.1s; letter-spacing:1px;
+}
+#startBtn:hover  { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #8B5E3C; }
+#startBtn:active { transform:translate(2px,2px);   box-shadow:1px 1px 0 #8B5E3C; }
+
+/* DND */
+#dnd-btn {
+  position:fixed; top:14px; right:14px;
+  background:#FFF8E7; border:4px solid #8B5E3C;
+  border-radius:40px; padding:9px 18px;
+  font-family:'Fredoka One',cursive; font-size:13px;
+  color:#8B5E3C; cursor:pointer;
+  box-shadow:3px 3px 0 #8B5E3C;
+  transition:all 0.15s; display:flex; align-items:center; gap:7px; z-index:9999;
+}
+#dnd-btn:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #8B5E3C; }
+#dnd-btn.on {
+  background:linear-gradient(135deg,#FF4757,#FF6B9D);
+  color:#fff; border-color:#c0173a;
+  animation:dndPulse 1.8s ease-in-out infinite;
+}
+@keyframes dndPulse {
+  0%,100% { box-shadow:3px 3px 0 #c0173a,0 0 0 0 rgba(255,71,87,0.4); }
+  50%      { box-shadow:3px 3px 0 #c0173a,0 0 0 10px rgba(255,71,87,0); }
+}
+
+/* STATUS */
+#status-pill { text-align:center;font-size:10px;font-weight:900;color:#999;background:#fff;border:2px solid #ddd;border-radius:20px;padding:5px 10px; }
+
+/* HOW TO */
+.how-row  { display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;color:#666;margin-bottom:7px; }
+.how-icon { width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0; }
+
+/* OVERLAY */
+#overlay {
+  position:absolute; inset:0; border-radius:11px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(255,248,231,0.94); z-index:10;
+}
+#overlay h2  { font-family:'Fredoka One',cursive; font-size:28px; color:#8B5E3C; text-shadow:2px 2px 0 #FFD93D; margin-bottom:6px; }
+.ov-score    { font-family:'Fredoka One',cursive; font-size:72px; color:#FF6B9D; text-shadow:3px 3px 0 #FF9F43; line-height:1; }
+.ov-sub      { font-size:12px;font-weight:700;color:#bbb;margin-top:5px;text-align:center; }
+.ov-tip      { margin-top:12px;font-size:11px;font-weight:700;color:#ccc;text-align:center;line-height:2; }
+
+/* TOAST */
+#toast {
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+  background:#8B5E3C; color:#fff; padding:11px 24px;
+  border-radius:30px; font-family:'Fredoka One',cursive;
+  font-size:14px; z-index:99999; pointer-events:none;
+  opacity:0; transition:opacity 0.3s; box-shadow:3px 3px 0 rgba(0,0,0,0.2);
+  white-space:nowrap;
+}
+
+/* DECO CLOUDS */
+.deco-cloud { position:fixed;font-size:54px;opacity:0.11;pointer-events:none;animation:floatCloud linear infinite;z-index:0; }
+@keyframes floatCloud { from{transform:translateX(-130px)} to{transform:translateX(110vw)} }
+
+/* MUSIC BUTTON */
+#music-btn {
+  width:100%; padding:10px; background:linear-gradient(135deg,#A55EEA,#FF6B9D);
+  border:4px solid #8B5E3C; border-radius:14px; color:#fff;
+  font-family:'Fredoka One',cursive; font-size:14px; cursor:pointer;
+  box-shadow:3px 3px 0 #8B5E3C; transition:all 0.1s; display:flex;
+  align-items:center; justify-content:center; gap:8px;
+}
+#music-btn:hover  { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #8B5E3C; }
+#music-btn:active { transform:translate(2px,2px);   box-shadow:1px 1px 0 #8B5E3C; }
+#music-btn.muted  { background:linear-gradient(135deg,#aaa,#ccc); }
+.music-note { font-size:18px; animation:noteBounce 0.5s ease-in-out infinite alternate; display:inline-block; }
+.muted .music-note { animation:none; }
+@keyframes noteBounce { from{transform:translateY(0) rotate(-10deg)} to{transform:translateY(-4px) rotate(10deg)} }
+
+/* WRIST ANGLE METER */
+#wrist-meter {
+  background:#fff; border:2px solid #ddd; border-radius:12px;
+  padding:8px 10px; margin-top:6px; display:none;
+}
+#wrist-meter-label { font-size:9px; font-weight:900; color:#bbb; margin-bottom:4px; text-align:center; }
+#wrist-bar-wrap { height:12px; background:#EDE0CC; border-radius:20px; overflow:hidden; position:relative; }
+#wrist-bar-fill { height:100%; width:50%; background:linear-gradient(90deg,#FF6B9D,#FFD93D,#2ED573); border-radius:20px; transition:width 0.1s; }
+#wrist-center   { position:absolute; top:0; left:50%; width:2px; height:100%; background:#8B5E3C; }
+</style>
+</head>
+<body>
+
+<div class="deco-cloud" style="top:3%;animation-duration:38s;animation-delay:-8s">☁️</div>
+<div class="deco-cloud" style="top:20%;animation-duration:55s;animation-delay:-22s;font-size:36px">☁️</div>
+<div class="deco-cloud" style="top:62%;animation-duration:44s;animation-delay:-3s;font-size:68px">☁️</div>
+
+<button id="dnd-btn" onclick="toggleDND()">
+  <span id="dnd-icon">🔔</span>
+  <span id="dnd-lbl">Focus Mode</span>
+</button>
+<div id="toast"></div>
+
+<div id="title-sign">
+  <h1>🐦 Floppy Bird!</h1>
+  <p>Point finger UP to flap · Point finger DOWN to drop</p>
+</div>
+
+<div id="app">
+
+  <!-- LEFT -->
+  <div id="left-col">
+
+    <div class="sign">
+      <div class="nail tl"></div><div class="nail tr"></div>
+      <div class="sign-title">📸 Your Camera</div>
+      <div id="webcam-wrap">
+        <div id="webcam-container"></div>
+        <canvas id="skeleton-canvas"></canvas>
+      </div>
+      <!-- Finger direction display -->
+      <div id="finger-direction">
+        <span class="fd-arrow">👆</span>
+        <span id="fd-text">Waiting…</span>
+      </div>
+      <!-- Wrist angle meter -->
+      <div id="wrist-meter">
+        <div id="wrist-meter-label">WRIST ANGLE ↕</div>
+        <div id="wrist-bar-wrap">
+          <div id="wrist-bar-fill"></div>
+          <div id="wrist-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sign">
+      <div class="nail tl"></div><div class="nail tr"></div>
+      <div class="sign-title">🤸 Pose Confidence</div>
+      <div class="pose-row">
+        <div class="pose-lbl"><span>☝️ POINT UP</span><span id="pct-up">0%</span></div>
+        <div class="bar-bg"><div class="bar-fill b-up" id="bar-up" style="width:0%"></div></div>
+      </div>
+      <div class="pose-row">
+        <div class="pose-lbl"><span>👇 POINT DOWN</span><span id="pct-down">0%</span></div>
+        <div class="bar-bg"><div class="bar-fill b-down" id="bar-down" style="width:0%"></div></div>
+      </div>
+      <div class="pose-row">
+        <div class="pose-lbl"><span>😐 NEUTRAL</span><span id="pct-neut">0%</span></div>
+        <div class="bar-bg"><div class="bar-fill b-neut" id="bar-neut" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div id="status-pill">⏳ Loading model…</div>
+    <button id="startBtn" onclick="startGame()">▶ PLAY!</button>
+    <button id="music-btn" onclick="toggleMusic()">
+      <span class="music-note">🎵</span>
+      <span id="music-lbl">Music: ON</span>
+    </button>
+
+  </div>
+
+  <!-- GAME -->
+  <div class="game-wrap">
+    <canvas id="gameCanvas" width="480" height="680"></canvas>
+    <div id="overlay">
+      <h2>🐦 Floppy Bird!</h2>
+      <div style="font-size:26px;margin:6px 0">☝️ 👇</div>
+      <div style="font-size:12px;font-weight:700;color:#aaa;text-align:center;line-height:2.2;margin:4px 0">
+        ☝️ <b>Point finger UP</b> → bird flaps up<br>
+        👇 <b>Point finger DOWN</b> → bird drops<br>
+        🚧 Dodge the green pipes!
+      </div>
+      <div style="font-size:10px;color:#ccc;font-weight:700;margin-top:6px">Allow camera · Then press PLAY!</div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="right-col">
+
+    <div class="sign">
+      <div class="nail tl"></div><div class="nail tr"></div>
+      <div class="sign-title">🏆 Score</div>
+      <div id="score-big">0</div>
+      <div id="best-row">⭐ <span>Best:</span> <span id="best-val">0</span> ⭐</div>
+    </div>
+
+    <!-- Customizer -->
+    <div class="sign">
+      <div class="nail tl"></div><div class="nail tr"></div>
+      <div class="sign-title">🎨 Your Bird</div>
+      <input id="bird-name-input" type="text" maxlength="12" placeholder="Name your bird!" value="Birdie">
+      <div class="sub-label">🎨 COLOR</div>
+      <div class="color-grid" id="color-grid"></div>
+      <div class="sub-label">🎩 HAT</div>
+      <div class="hat-grid" id="hat-grid"></div>
+      <div class="sub-label" style="margin-top:4px">📐 SIZE</div>
+      <div class="size-row" id="size-row"></div>
+    </div>
+
+    <!-- How to play -->
+    <div class="sign">
+      <div class="nail tl"></div><div class="nail tr"></div>
+      <div class="sign-title">📋 How to Play</div>
+      <div class="how-row">
+        <div class="how-icon" style="background:linear-gradient(135deg,#FF6B9D,#FF9F43)">☝️</div>
+        <span>Point finger UP = flap up</span>
+      </div>
+      <div class="how-row">
+        <div class="how-icon" style="background:linear-gradient(135deg,#A55EEA,#5B7DFF)">👇</div>
+        <span>Point finger DOWN = drop</span>
+      </div>
+      <div class="how-row">
+        <div class="how-icon" style="background:linear-gradient(135deg,#2ED573,#00CEC9)">🚧</div>
+        <span>Dodge the green pipes!</span>
+      </div>
+      <div class="how-row">
+        <div class="how-icon" style="background:linear-gradient(135deg,#FFD93D,#FF9F43)">🌟</div>
+        <span>Each gap passed = +1!</span>
+      </div>
+      <div class="how-row">
+        <div class="how-icon" style="background:linear-gradient(135deg,#FF4757,#FF6B9D)">🔕</div>
+        <span>Focus Mode hides UI</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// BIRD CUSTOMIZER
+// ═══════════════════════════════════════════════════════════════════
+const BIRD_COLORS = [
+  {name:'Sunny',    body:'#FFD93D',wing:'#FFB700',beak:'#FF6B00'},
+  {name:'Rosie',    body:'#FF8FAB',wing:'#FF6B9D',beak:'#FF3366'},
+  {name:'Sky',      body:'#74B9FF',wing:'#4A90D9',beak:'#FF9F43'},
+  {name:'Mint',     body:'#55EFC4',wing:'#00B894',beak:'#FDCB6E'},
+  {name:'Grape',    body:'#A29BFE',wing:'#6C5CE7',beak:'#FDCB6E'},
+  {name:'Cherry',   body:'#FD79A8',wing:'#E84393',beak:'#FDCB6E'},
+  {name:'Lime',     body:'#B8E994',wing:'#78E08F',beak:'#FD7272'},
+  {name:'Cloud',    body:'#F5F6FA',wing:'#DFE6E9',beak:'#FF9F43'},
+  {name:'Tangerine',body:'#FFA07A',wing:'#FF6348',beak:'#FFD700'},
+  {name:'Dusk',     body:'#778CA3',wing:'#4B6584',beak:'#FDCB6E'},
+];
+const HATS  = ['🌸','👒','🎩','🎓','👑','🪖','🎪','❌'];
+const SIZES = {sm:15, md:20, lg:27};
+let cfg = {colorIdx:0, hat:'🌸', size:'md', name:'Birdie'};
+
+const cg = document.getElementById('color-grid');
+BIRD_COLORS.forEach((c,i) => {
+  const s = document.createElement('div');
+  s.className='swatch'+(i===0?' on':'');
+  s.style.background=c.body; s.title=c.name;
+  s.onclick=()=>{ document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on')); s.classList.add('on'); cfg.colorIdx=i; };
+  cg.appendChild(s);
+});
+const hg = document.getElementById('hat-grid');
+HATS.forEach(h=>{
+  const b=document.createElement('button');
+  b.className='hat-btn'+(h===cfg.hat?' on':'');
+  b.textContent=h;
+  b.onclick=()=>{ document.querySelectorAll('.hat-btn').forEach(x=>x.classList.remove('on')); b.classList.add('on'); cfg.hat=h; };
+  hg.appendChild(b);
+});
+const srg = document.getElementById('size-row');
+[['sm','🐣 Small'],['md','🐦 Mid'],['lg','🦜 Big']].forEach(([k,lbl])=>{
+  const b=document.createElement('button');
+  b.className='sz-btn'+(k==='md'?' on':'');
+  b.id='sz-'+k; b.textContent=lbl;
+  b.onclick=()=>{ document.querySelectorAll('.sz-btn').forEach(x=>x.classList.remove('on')); b.classList.add('on'); cfg.size=k; };
+  srg.appendChild(b);
+});
+document.getElementById('bird-name-input').oninput=e=>cfg.name=e.target.value||'Birdie';
+
+// ═══════════════════════════════════════════════════════════════════
+// DND
+// ═══════════════════════════════════════════════════════════════════
+let dndOn=false;
+const DND_HIDE=['left-col','right-col','title-sign'];
+function toggleDND(){
+  dndOn=!dndOn;
+  document.getElementById('dnd-btn').classList.toggle('on',dndOn);
+  document.getElementById('dnd-icon').textContent=dndOn?'🔕':'🔔';
+  document.getElementById('dnd-lbl').textContent=dndOn?'DND ON':'Focus Mode';
+  DND_HIDE.forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=dndOn?'none':''; });
+  showToast(dndOn?'🔕 Focus Mode ON!':'🔔 Welcome back!');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(t._tid); t._tid=setTimeout(()=>t.style.opacity='0',2400);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TEACHABLE MACHINE + FINGER POINTING DETECTION
+// ═══════════════════════════════════════════════════════════════════
+const MODEL_URL="https://teachablemachine.withgoogle.com/models/qxp5404z4/";
+let tmModel, webcam;
+let currentPose='Neutral';
+
+// Skeleton canvas overlay
+const skelCanvas=document.getElementById('skeleton-canvas');
+const skelCtx=skelCanvas.getContext('2d');
+
+// PoseNet keypoint indices:
+// 9=leftWrist, 10=rightWrist, 7=leftElbow, 8=rightElbow
+// 5=leftShoulder, 6=rightShoulder
+// We detect finger direction by comparing wrist Y vs elbow Y on the more
+// "active" (raised) arm. If wrist is ABOVE elbow → pointing up; below → pointing down.
+// Also uses the TM class label as a fallback.
+
+function detectFingerDirection(pose) {
+  if(!pose || !pose.keypoints) return 'neutral';
+
+  const kp = pose.keypoints;
+  // Get keypoints by index
+  const lShoulder = kp[5], rShoulder = kp[6];
+  const lElbow    = kp[7], rElbow    = kp[8];
+  const lWrist    = kp[9], rWrist    = kp[10];
+
+  const MIN_CONF = 0.3;
+
+  // Pick the arm that is more raised (lower Y = higher on screen)
+  let activeWrist=null, activeElbow=null;
+
+  const lValid = lWrist.score>MIN_CONF && lElbow.score>MIN_CONF;
+  const rValid = rWrist.score>MIN_CONF && rElbow.score>MIN_CONF;
+
+  if(lValid && rValid) {
+    // Pick the arm whose wrist is highest (most raised)
+    activeWrist = lWrist.position.y < rWrist.position.y ? lWrist : rWrist;
+    activeElbow = lWrist.position.y < rWrist.position.y ? lElbow : rElbow;
+  } else if(lValid) {
+    activeWrist=lWrist; activeElbow=lElbow;
+  } else if(rValid) {
+    activeWrist=rWrist; activeElbow=rElbow;
+  }
+
+  if(!activeWrist || !activeElbow) return 'neutral';
+
+  // Compute wrist-to-elbow vector (in camera coords: Y increases downward)
+  const dy = activeElbow.position.y - activeWrist.position.y; // positive = wrist above elbow
+  const dx = Math.abs(activeElbow.position.x - activeWrist.position.x);
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI; // degrees above horizontal
+
+  // Update wrist angle meter
+  const meterEl = document.getElementById('wrist-meter');
+  if(meterEl) {
+    meterEl.style.display='block';
+    // Map angle -90..90 → 0..100%
+    const pct = Math.min(100, Math.max(0, (dy / 120 + 0.5) * 100));
+    document.getElementById('wrist-bar-fill').style.width = pct+'%';
+  }
+
+  // Threshold: if wrist is significantly ABOVE elbow → pointing up
+  if(dy > 30)  return 'up';
+  if(dy < -30) return 'down';
+  return 'neutral';
+}
+
+function drawSkeleton(pose) {
+  const w=skelCanvas.clientWidth, h=skelCanvas.clientHeight;
+  if(skelCanvas.width!==w || skelCanvas.height!==h){ skelCanvas.width=w; skelCanvas.height=h; }
+  skelCtx.clearRect(0,0,w,h);
+  if(!pose || !pose.keypoints) return;
+
+  const kp=pose.keypoints;
+  const scaleX=w/200, scaleY=h/200; // webcam is 200x200
+
+  // Connections to draw (pairs of keypoint indices)
+  const links=[[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
+  skelCtx.lineWidth=2.5;
+  for(const [a,b] of links){
+    const ka=kp[a], kb=kp[b];
+    if(!ka||!kb||ka.score<0.3||kb.score<0.3) continue;
+    skelCtx.strokeStyle='rgba(255,200,80,0.75)';
+    skelCtx.beginPath();
+    skelCtx.moveTo(ka.position.x*scaleX, ka.position.y*scaleY);
+    skelCtx.lineTo(kb.position.x*scaleX, kb.position.y*scaleY);
+    skelCtx.stroke();
+  }
+  // Draw keypoint dots
+  for(const k of kp){
+    if(k.score<0.3) continue;
+    const x=k.position.x*scaleX, y=k.position.y*scaleY;
+    skelCtx.beginPath(); skelCtx.arc(x,y,4,0,Math.PI*2);
+    skelCtx.fillStyle='rgba(255,100,170,0.85)'; skelCtx.fill();
+  }
+  // Highlight wrists big
+  for(const idx of [9,10]){
+    const k=kp[idx];
+    if(!k||k.score<0.3) continue;
+    skelCtx.beginPath(); skelCtx.arc(k.position.x*scaleX,k.position.y*scaleY,7,0,Math.PI*2);
+    skelCtx.fillStyle='rgba(255,220,50,0.9)'; skelCtx.fill();
+    skelCtx.strokeStyle='#8B5E3C'; skelCtx.lineWidth=2; skelCtx.stroke();
+  }
+}
+
+let lastPoseObj=null;
+async function initPoseModel(){
+  try{
+    tmModel=await tmPose.load(MODEL_URL+'model.json',MODEL_URL+'metadata.json');
+    webcam=new tmPose.Webcam(200,200,true);
+    await webcam.setup(); await webcam.play();
+    document.getElementById('webcam-container').appendChild(webcam.canvas);
+    document.getElementById('status-pill').textContent='✅ Ready! Press PLAY';
+    requestAnimationFrame(poseLoop);
+  }catch(e){
+    document.getElementById('status-pill').textContent='⚠️ Camera error — check permissions';
+    console.error(e);
+  }
+}
+
+async function poseLoop(){
+  if(!webcam) return;
+  webcam.update();
+  await predict();
+  requestAnimationFrame(poseLoop);
+}
+
+async function predict(){
+  if(!tmModel||!webcam) return;
+  const {pose, posenetOutput}=await tmModel.estimatePose(webcam.canvas);
+  lastPoseObj=pose;
+
+  // Draw skeleton overlay
+  drawSkeleton(pose);
+
+  // Get TM class predictions
+  const preds=await tmModel.predict(posenetOutput);
+  let tmBest={className:'Neutral',probability:0};
+  for(const p of preds){
+    if(p.probability>tmBest.probability) tmBest=p;
+    const n=p.className.toLowerCase();
+    const w=(p.probability*100).toFixed(1)+'%';
+    const pct=(p.probability*100).toFixed(0)+'%';
+    if(n.includes('up'))         { document.getElementById('bar-up').style.width=w;   document.getElementById('pct-up').textContent=pct; }
+    else if(n.includes('down'))  { document.getElementById('bar-down').style.width=w; document.getElementById('pct-down').textContent=pct; }
+    else                         { document.getElementById('bar-neut').style.width=w; document.getElementById('pct-neut').textContent=pct; }
+  }
+
+  // Combine TM prediction with geometric wrist/elbow detection
+  const geomDir=detectFingerDirection(pose);
+  const tmName=tmBest.className.toLowerCase();
+  const tmDir=tmName.includes('up')?'up':tmName.includes('down')?'down':'neutral';
+
+  // Prefer geometry if confident, fall back to TM
+  let finalDir='neutral';
+  if(geomDir!=='neutral')       finalDir=geomDir;
+  else if(tmBest.probability>0.6) finalDir=tmDir;
+
+  currentPose=finalDir;
+
+  // Update finger direction badge
+  const badge=document.getElementById('finger-direction');
+  const fdText=document.getElementById('fd-text');
+  if(finalDir==='up'){
+    badge.style.background='linear-gradient(135deg,#FF6B9D,#FF9F43)';
+    badge.querySelector('.fd-arrow').textContent='☝️';
+    fdText.textContent='Pointing UP!';
+  } else if(finalDir==='down'){
+    badge.style.background='linear-gradient(135deg,#A55EEA,#5B7DFF)';
+    badge.querySelector('.fd-arrow').textContent='👇';
+    fdText.textContent='Pointing DOWN!';
+  } else {
+    badge.style.background='linear-gradient(135deg,#2ED573,#00CEC9)';
+    badge.querySelector('.fd-arrow').textContent='✋';
+    fdText.textContent='Neutral';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AUDIO ENGINE — chiptune music + sound effects via Web Audio API
+// ═══════════════════════════════════════════════════════════════════
+let audioCtx = null;
+let musicOn = true;
+let musicNodes = []; // currently scheduled/playing nodes
+let bgmPlaying = false;
+let bgmLoopTimeout = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// ── Tiny helper: play a beep tone ──────────────────────────────────
+function playTone(freq, type, startTime, duration, gainVal, ac) {
+  const osc = ac.createOscillator();
+  const g   = ac.createGain();
+  osc.connect(g); g.connect(ac.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startTime);
+  g.gain.setValueAtTime(gainVal, startTime);
+  g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.01);
+  return osc;
+}
+
+// ── Sound effects ──────────────────────────────────────────────────
+function sfxFlap() {
+  if (!musicOn) return;
+  const ac = getAudio();
+  const t = ac.currentTime;
+  playTone(520, 'square', t,      0.06, 0.18, ac);
+  playTone(780, 'square', t+0.04, 0.06, 0.12, ac);
+}
+
+function sfxScore() {
+  if (!musicOn) return;
+  const ac = getAudio();
+  const t = ac.currentTime;
+  const melody = [523, 659, 784, 1047];
+  melody.forEach((f, i) => playTone(f, 'square', t + i*0.07, 0.1, 0.2, ac));
+}
+
+function sfxDie() {
+  if (!musicOn) return;
+  const ac = getAudio();
+  const t = ac.currentTime;
+  // Descending crash
+  [440,330,220,165].forEach((f,i) => playTone(f, 'sawtooth', t+i*0.09, 0.15, 0.25, ac));
+  // Low thud
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.connect(g); g.connect(ac.destination);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(80, t);
+  osc.frequency.exponentialRampToValueAtTime(30, t+0.4);
+  g.gain.setValueAtTime(0.4, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+0.4);
+  osc.start(t); osc.stop(t+0.5);
+}
+
+// ── Background music: cheerful chiptune loop ───────────────────────
+// Written as a sequence of [freq, duration] notes
+const NOTE = {
+  C4:261, D4:294, E4:330, F4:349, G4:392, A4:440, B4:494,
+  C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, B5:988,
+  C6:1047, REST:0
+};
+const NQ=0.15, NH=0.3, NW=0.6; // note durations: quarter, half, whole
+
+// Melody line (bouncy, happy)
+const MELODY = [
+  [NOTE.E5,NQ],[NOTE.G5,NQ],[NOTE.A5,NH],
+  [NOTE.G5,NQ],[NOTE.E5,NQ],[NOTE.C5,NH],
+  [NOTE.D5,NQ],[NOTE.F5,NQ],[NOTE.G5,NH],
+  [NOTE.F5,NQ],[NOTE.D5,NQ],[NOTE.B4,NH],
+  [NOTE.C5,NQ],[NOTE.E5,NQ],[NOTE.G5,NQ],[NOTE.E5,NQ],
+  [NOTE.A5,NQ],[NOTE.G5,NQ],[NOTE.F5,NQ],[NOTE.E5,NQ],
+  [NOTE.D5,NH],[NOTE.E5,NQ],[NOTE.D5,NQ],
+  [NOTE.C5,NW],
+  // repeat variation
+  [NOTE.G5,NQ],[NOTE.A5,NQ],[NOTE.B5,NH],
+  [NOTE.A5,NQ],[NOTE.G5,NQ],[NOTE.E5,NH],
+  [NOTE.F5,NQ],[NOTE.G5,NQ],[NOTE.A5,NH],
+  [NOTE.G5,NQ],[NOTE.F5,NQ],[NOTE.D5,NH],
+  [NOTE.E5,NQ],[NOTE.G5,NQ],[NOTE.C6,NQ],[NOTE.G5,NQ],
+  [NOTE.A5,NQ],[NOTE.G5,NQ],[NOTE.F5,NQ],[NOTE.E5,NQ],
+  [NOTE.D5,NH],[NOTE.G4,NQ],[NOTE.A4,NQ],
+  [NOTE.C5,NW],
+];
+
+// Bass line
+const BASS = [
+  [NOTE.C4,NH],[NOTE.G4,NH],
+  [NOTE.A4,NH],[NOTE.E4,NH],
+  [NOTE.F4,NH],[NOTE.C4,NH],
+  [NOTE.G4,NH],[NOTE.D4,NH],
+  [NOTE.C4,NH],[NOTE.G4,NH],
+  [NOTE.F4,NH],[NOTE.C4,NH],
+  [NOTE.G4,NH],[NOTE.D4,NH],
+  [NOTE.C4,NW],
+  [NOTE.G4,NH],[NOTE.D4,NH],
+  [NOTE.A4,NH],[NOTE.E4,NH],
+  [NOTE.F4,NH],[NOTE.C4,NH],
+  [NOTE.G4,NH],[NOTE.D4,NH],
+  [NOTE.C4,NH],[NOTE.E4,NH],
+  [NOTE.F4,NH],[NOTE.A4,NH],
+  [NOTE.G4,NH],[NOTE.D4,NH],
+  [NOTE.C4,NW],
+];
+
+// Arpeggiated chord hits
+const CHORD_HITS = [
+  [0,    [NOTE.C4, NOTE.E4, NOTE.G4]],
+  [NH*2,  [NOTE.A4, NOTE.C5, NOTE.E5]],
+  [NH*4,  [NOTE.F4, NOTE.A4, NOTE.C5]],
+  [NH*6,  [NOTE.G4, NOTE.B4, NOTE.D5]],
+  [NH*8,  [NOTE.C4, NOTE.E4, NOTE.G4]],
+  [NH*10, [NOTE.F4, NOTE.A4, NOTE.C5]],
+  [NH*12, [NOTE.G4, NOTE.B4, NOTE.D5]],
+  [NH*14, [NOTE.C4, NOTE.E4, NOTE.G4]],
+];
+
+function scheduleMusicLoop(startTime) {
+  if (!musicOn || !audioCtx) return;
+  const ac = audioCtx;
+
+  // Melody (square wave, quiet)
+  let t = startTime;
+  for (const [freq, dur] of MELODY) {
+    if (freq !== NOTE.REST) playTone(freq, 'square', t, dur*0.85, 0.08, ac);
+    t += dur;
+  }
+  const loopDur = t - startTime;
+
+  // Bass (triangle, quiet)
+  t = startTime;
+  for (const [freq, dur] of BASS) {
+    if (freq !== NOTE.REST) playTone(freq, 'triangle', t, dur*0.75, 0.06, ac);
+    t += dur;
+  }
+
+  // Chord hits (sine, very soft)
+  for (const [offset, notes] of CHORD_HITS) {
+    notes.forEach((f, i) => playTone(f, 'sine', startTime + offset + i*0.03, NH*0.7, 0.04, ac));
+  }
+
+  // Schedule next loop
+  bgmLoopTimeout = setTimeout(() => {
+    if (musicOn && bgmPlaying) scheduleMusicLoop(ac.currentTime);
+  }, (loopDur - 0.05) * 1000);
+
+  return loopDur;
+}
+
+function startBGM() {
+  if (bgmPlaying || !musicOn) return;
+  getAudio();
+  bgmPlaying = true;
+  scheduleMusicLoop(audioCtx.currentTime + 0.05);
+}
+
+function stopBGM() {
+  bgmPlaying = false;
+  clearTimeout(bgmLoopTimeout);
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  const btn = document.getElementById('music-btn');
+  const lbl = document.getElementById('music-lbl');
+  const note = btn.querySelector('.music-note');
+  if (musicOn) {
+    btn.classList.remove('muted');
+    lbl.textContent = 'Music: ON';
+    note.style.animation = '';
+    if (state === 'playing') startBGM();
+    showToast('🎵 Music ON!');
+  } else {
+    btn.classList.add('muted');
+    lbl.textContent = 'Music: OFF';
+    note.style.animation = 'none';
+    stopBGM();
+    showToast('🔇 Music OFF');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME
+// ═══════════════════════════════════════════════════════════════════
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const W=canvas.width, H=canvas.height;
+
+let state='idle', score=0, bestScore=0, animId;
+let bird={x:100, y:H/2, vy:0};
+let pipes=[], pipeTimer=0;
+let groundX=0, particles=[];
+let clouds=[{x:60,y:65,w:95,sp:0.35},{x:270,y:45,w:78,sp:0.55},{x:400,y:100,w:110,sp:0.28}];
+
+const PIPE_SPEED=1.7, PIPE_W=66, PIPE_GAP=260, PIPE_INT=160;
+
+function getR(){ return SIZES[cfg.size]; }
+
+function spawnPipe(){
+  const gy=120+Math.random()*(H-240-PIPE_GAP);
+  pipes.push({x:W+14, gapY:gy, passed:false});
+}
+
+function resetGame(){
+  bird={x:100,y:H/2,vy:0}; pipes=[]; pipeTimer=0;
+  score=0; particles=[];
+  document.getElementById('score-big').textContent='0';
+}
+
+function startGame(){
+  if(state==='playing') return;
+  resetGame(); state='playing';
+  document.getElementById('overlay').style.display='none';
+  if(animId) cancelAnimationFrame(animId);
+  stopBGM();
+  startBGM();
+  loop();
+}
+
+function loop(){ update(); draw(); if(state==='playing') animId=requestAnimationFrame(loop); }
+
+function burst(x,y,col){
+  for(let i=0;i<12;i++)
+    particles.push({x,y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:1,color:col,r:3+Math.random()*5});
+}
+
+function update(){
+  const r=getR();
+  // currentPose is now 'up','down','neutral'
+  if(currentPose==='up'){
+    if(bird.vy > 0) sfxFlap(); // chirp on upward transition
+    bird.vy+=(-5.0-bird.vy)*0.14;
+  } else if(currentPose==='down') bird.vy+=( 3.0-bird.vy)*0.12;
+  else                          bird.vy+=0.22;
+
+  bird.y+=bird.vy;
+  if(bird.y+r>=H-60){ bird.y=H-60-r; die(); return; }
+  if(bird.y-r<=0)   { bird.y=r; bird.vy=1.5; }
+
+  pipeTimer++;
+  if(pipeTimer>=PIPE_INT){ spawnPipe(); pipeTimer=0; }
+
+  for(const p of pipes){
+    p.x-=PIPE_SPEED;
+    if(!p.passed && p.x+PIPE_W<bird.x){
+      p.passed=true; score++;
+      document.getElementById('score-big').textContent=score;
+      if(score>bestScore){ bestScore=score; document.getElementById('best-val').textContent=bestScore; }
+      burst(bird.x,bird.y,'#FFD93D');
+      sfxScore();
+    }
+    if(bird.x+r-8>p.x && bird.x-r+8<p.x+PIPE_W){
+      if(bird.y-r<p.gapY || bird.y+r>p.gapY+PIPE_GAP){ burst(bird.x,bird.y,'#FF4757'); die(); return; }
+    }
+  }
+  pipes=pipes.filter(p=>p.x+PIPE_W>-12);
+  for(const c of clouds) c.x=(c.x-c.sp+W+140)%(W+140)-140;
+  for(const p of particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.life-=0.04; }
+  particles=particles.filter(p=>p.life>0);
+  groundX=(groundX-PIPE_SPEED+70)%70;
+}
+
+function die(){
+  if(state!=='playing') return;
+  state='dead';
+  stopBGM();
+  sfxDie();
+  const ov=document.getElementById('overlay');
+  ov.style.display='flex';
+  ov.innerHTML=`
+    <h2>Oh no, ${cfg.name}! 💔</h2>
+    <div class="ov-score">${score}</div>
+    <div class="ov-sub">⭐ Best: ${bestScore}</div>
+    <div class="ov-tip">${score>0?'Great try! Point to flap again!':'Try pointing your finger more clearly!'}<br>
+    <span style="font-size:10px;color:#ddd">Press PLAY to retry</span></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAWING
+// ═══════════════════════════════════════════════════════════════════
+function draw(){
+  // Sky gradient
+  const sk=ctx.createLinearGradient(0,0,0,H);
+  sk.addColorStop(0,'#7EC8E3'); sk.addColorStop(0.55,'#AADDF0'); sk.addColorStop(1,'#C8F0C0');
+  ctx.fillStyle=sk; ctx.fillRect(0,0,W,H);
+
+  // Sun
+  ctx.save(); ctx.translate(W-70,62);
+  for(let i=0;i<8;i++){
+    ctx.save(); ctx.rotate(i*Math.PI/4+Date.now()*0.00028);
+    ctx.fillStyle='rgba(255,215,50,0.3)'; ctx.fillRect(-3,46,6,20); ctx.restore();
+  }
+  const sg=ctx.createRadialGradient(-5,-5,4,0,0,38);
+  sg.addColorStop(0,'#FFF8C0'); sg.addColorStop(1,'#FFD93D');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(0,0,38,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  for(const c of clouds) drawCloud(c.x,c.y,c.w);
+  for(const p of pipes)  drawPipe(p);
+  drawGround();
+
+  for(const p of particles){
+    ctx.globalAlpha=p.life;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.color; ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  drawBird();
+
+  // Score HUD chip
+  ctx.fillStyle='rgba(255,248,231,0.88)';
+  rRect(ctx,9,9,78,32,10); ctx.fill();
+  ctx.strokeStyle='#8B5E3C'; ctx.lineWidth=2.5;
+  rRect(ctx,9,9,78,32,10); ctx.stroke();
+  ctx.fillStyle='#8B5E3C'; ctx.font="bold 16px 'Fredoka One',cursive";
+  ctx.fillText('⭐'+score,18,30);
+}
+
+function drawCloud(x,y,w){
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.arc(x+w*.28,y+13,w*.22,0,Math.PI*2);
+  ctx.arc(x+w*.54,y+4, w*.28,0,Math.PI*2);
+  ctx.arc(x+w*.78,y+13,w*.19,0,Math.PI*2);
+  ctx.fill(); ctx.fillRect(x+w*.08,y+13,w*.84,15);
+}
+
+function drawPipe(p){
+  const topH=p.gapY, botY=p.gapY+PIPE_GAP, botH=H-60-botY;
+  function body(x,y,w,h){
+    if(h<=0)return;
+    const g=ctx.createLinearGradient(x,0,x+w,0);
+    g.addColorStop(0,'#4CAF6A'); g.addColorStop(0.35,'#6BCB77');
+    g.addColorStop(0.7,'#4CAF6A'); g.addColorStop(1,'#2E7D44');
+    ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
+    ctx.fillStyle='rgba(255,255,255,0.14)'; ctx.fillRect(x+7,y,10,h);
+    ctx.strokeStyle='#2E7D44'; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+  }
+  function cap(x,y,w,h){
+    const cx=x-8,cw=w+16;
+    const g=ctx.createLinearGradient(cx,0,cx+cw,0);
+    g.addColorStop(0,'#5ACF7A'); g.addColorStop(0.4,'#7AE08A');
+    g.addColorStop(0.7,'#5ACF7A'); g.addColorStop(1,'#357A44');
+    ctx.fillStyle=g; rRect(ctx,cx,y,cw,h,7); ctx.fill();
+    ctx.strokeStyle='#2E7D44'; ctx.lineWidth=2; rRect(ctx,cx,y,cw,h,7); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.fillRect(cx+9,y+4,14,h-8);
+  }
+  body(p.x,0,PIPE_W,topH-22); cap(p.x,topH-22,PIPE_W,26);
+  body(p.x,botY+22,PIPE_W,botH); cap(p.x,botY,PIPE_W,26);
+}
+
+function drawGround(){
+  const gg=ctx.createLinearGradient(0,H-60,0,H);
+  gg.addColorStop(0,'#6BCB77'); gg.addColorStop(0.2,'#5AAB60');
+  gg.addColorStop(0.38,'#C8A070'); gg.addColorStop(1,'#8B5E3C');
+  ctx.fillStyle=gg; ctx.fillRect(0,H-60,W,60);
+  ctx.fillStyle='#6BCB77';
+  for(let i=0;i<W+30;i+=24){
+    const gx=((i+groundX)%W+W)%W-12;
+    ctx.beginPath(); ctx.arc(gx+12,H-60,12,Math.PI,0); ctx.fill();
+  }
+  ctx.strokeStyle='#3A8A40'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,H-60); ctx.lineTo(W,H-60); ctx.stroke();
+  const flowers=['🌸','🌼','🌻','🌺','🌷'];
+  for(let i=0;i<W;i+=55){
+    const fx=((i+groundX*2)%(W+55)+W)%W;
+    ctx.font='15px serif'; ctx.fillText(flowers[Math.floor(i/55)%5],fx,H-40);
+  }
+}
+
+function drawBird(){
+  const color=BIRD_COLORS[cfg.colorIdx], r=getR();
+  const bx=bird.x, by=bird.y;
+  const angle=Math.min(Math.max(bird.vy*0.055,-0.5),0.65);
+
+  ctx.save(); ctx.translate(bx,by); ctx.rotate(angle);
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.1)';
+  ctx.beginPath(); ctx.ellipse(4,r+6,r*.76,6,0,0,Math.PI*2); ctx.fill();
+
+  // Body
+  const bg=ctx.createRadialGradient(-r*.25,-r*.25,r*.1,0,0,r);
+  bg.addColorStop(0,lighten(color.body)); bg.addColorStop(0.6,color.body); bg.addColorStop(1,darken(color.body));
+  ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+
+  // Wing
+  const wf=Math.sin(Date.now()*.028)*3.5;
+  ctx.fillStyle=color.wing;
+  ctx.beginPath(); ctx.ellipse(-r*.2,r*.2+wf,r*.62,r*.36,-0.3,0,Math.PI*2); ctx.fill();
+
+  // Eye white
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(r*.36,-r*.28,r*.39,0,Math.PI*2); ctx.fill();
+  // Pupil
+  ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(r*.43,-r*.28,r*.2,0,Math.PI*2); ctx.fill();
+  // Eye shine
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(r*.49,-r*.35,r*.09,0,Math.PI*2); ctx.fill();
+  // Beak
+  ctx.fillStyle=color.beak;
+  ctx.beginPath(); ctx.moveTo(r*.76,-r*.1); ctx.lineTo(r*1.32,r*.06); ctx.lineTo(r*.76,r*.26); ctx.closePath(); ctx.fill();
+  // Blush
+  ctx.fillStyle='rgba(255,150,150,0.25)';
+  ctx.beginPath(); ctx.arc(r*.28,r*.28,r*.3,0,Math.PI*2); ctx.fill();
+  // Hat
+  if(cfg.hat!=='❌'){
+    ctx.font=`${r*1.2}px serif`; ctx.textAlign='center';
+    ctx.fillText(cfg.hat,0,-r*.88); ctx.textAlign='left';
+  }
+
+  ctx.restore();
+
+  // Name tag
+  const nm=cfg.name;
+  ctx.font="bold 10px 'Nunito',sans-serif";
+  const tw=ctx.measureText(nm).width;
+  ctx.fillStyle='rgba(255,248,231,0.9)';
+  rRect(ctx,bx-tw/2-6,by+r+5,tw+12,18,6); ctx.fill();
+  ctx.strokeStyle='#8B5E3C'; ctx.lineWidth=1.5;
+  rRect(ctx,bx-tw/2-6,by+r+5,tw+12,18,6); ctx.stroke();
+  ctx.fillStyle='#8B5E3C'; ctx.textAlign='center';
+  ctx.fillText(nm,bx,by+r+18); ctx.textAlign='left';
+
+  // Pose glow ring
+  if(currentPose==='up'){
+    ctx.strokeStyle='rgba(255,180,80,0.6)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(bx,by,r+9,0,Math.PI*2); ctx.stroke();
+  } else if(currentPose==='down'){
+    ctx.strokeStyle='rgba(165,94,234,0.6)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(bx,by,r+9,0,Math.PI*2); ctx.stroke();
+  }
+}
+
+function lighten(hex){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.min(r+55,255)},${Math.min(g+55,255)},${Math.min(b+55,255)})`;
+}
+function darken(hex){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.max(r-40,0)},${Math.max(g-40,0)},${Math.max(b-40,0)})`;
+}
+function rRect(c,x,y,w,h,r){
+  c.beginPath(); c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r); c.arcTo(x+w,y+h,x+w-r,y+h,r);
+  c.lineTo(x+r,y+h); c.arcTo(x,y+h,x,y+h-r,r);
+  c.lineTo(x,y+r); c.arcTo(x,y,x+r,y,r); c.closePath();
+}
+
+function idleLoop(){ draw(); if(state==='idle') requestAnimationFrame(idleLoop); }
+
+initPoseModel();
+idleLoop();
+</script>
+</body>
+</html>
